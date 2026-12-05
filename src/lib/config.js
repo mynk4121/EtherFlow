@@ -2,7 +2,7 @@
 
 // Paste your deployed contract address here after following docs/DEPLOY_CONTRACT.md.
 // (A contract address is public, like a bank's IFSC code; it is not a secret.)
-export const CONTRACT_ADDRESS = import.meta.env?.VITE_CONTRACT_ADDRESS || "";
+export const CONTRACT_ADDRESS = import.meta.env?.VITE_CONTRACT_ADDRESS || "0xe3B127F6126Dc30B9b0B3dCd440Cbec4aedbA271";
 
 export const CHAIN = {
   id: 11155111,

@@ -8,6 +8,8 @@ React + ethers v6 frontend on Netlify, a Solidity smart contract on the Sepolia 
 
 🔗 **Live demo:** _add your Netlify URL here after deploying_
 
+📜 **Contract on Sepolia:** [`0xe3B127F6126Dc30B9b0B3dCd440Cbec4aedbA271`](https://sepolia.etherscan.io/address/0xe3B127F6126Dc30B9b0B3dCd440Cbec4aedbA271)
+
 ---
 
 ## Features
