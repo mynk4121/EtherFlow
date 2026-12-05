@@ -10,6 +10,18 @@ export function useWallet() {
   const [chainId, setChainId] = useState(null);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState(null);
+  const [balance, setBalance] = useState(null); // wei (bigint) on the current network
+
+  const refreshBalance = useCallback(async (address) => {
+    const eth = getInjected();
+    if (!eth || !address) return setBalance(null);
+    try {
+      const hex = await eth.request({ method: "eth_getBalance", params: [address, "latest"] });
+      setBalance(BigInt(hex));
+    } catch {
+      setBalance(null);
+    }
+  }, []);
 
   useEffect(() => {
     const eth = getInjected();
@@ -54,8 +66,15 @@ export function useWallet() {
     }
   }, []);
 
+  // Keep the balance fresh when the account or network changes.
+  useEffect(() => {
+    refreshBalance(account);
+  }, [account, chainId, refreshBalance]);
+
   return {
     hasWallet,
+    balance,
+    refreshBalance: () => refreshBalance(account),
     account,
     chainId,
     onSepolia: chainId === CHAIN.id,

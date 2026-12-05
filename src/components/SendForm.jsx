@@ -1,126 +1,208 @@
 import { useState } from "react";
-import { CHAIN, MAX_KEYWORD_LENGTH, MAX_MESSAGE_LENGTH, explorerTx } from "../lib/config.js";
-import { validateTransfer } from "../lib/format.js";
+import { CREATOR_ADDRESS, MAX_MESSAGE_LENGTH, MOODS, explorerTx } from "../lib/config.js";
+import { formatEth, shortAddress, validateTransfer } from "../lib/format.js";
 
-const EMPTY = { to: "", amount: "", message: "", keyword: "" };
+const PRESETS = ["0.001", "0.005", "0.01"];
+const EMPTY = { to: "", amount: "0.001", message: "", keyword: "thanks" };
 
 const STEPS = [
-  { id: "wallet", label: "Confirm in wallet" },
-  { id: "pending", label: "Waiting for the network" },
-  { id: "done", label: "Confirmed" },
+  { id: "wallet", label: "Approve it in your wallet", hint: "A MetaMask window opens. Check the details and press Confirm." },
+  { id: "pending", label: "Saving to the public record", hint: "This usually takes 10–20 seconds." },
+  { id: "done", label: "Sent!", hint: "" },
 ];
 
 function Progress({ sender }) {
   if (sender.step === "idle") return null;
-  const current = STEPS.findIndex((s) => s.id === sender.step);
 
+  if (sender.step === "error") {
+    return (
+      <div className="alert alert--error" role="alert">
+        <strong>Not sent.</strong> {sender.error}
+      </div>
+    );
+  }
+
+  if (sender.step === "done") {
+    return (
+      <div className="success" role="status">
+        <p className="success-title">🎉 Sent! Your note is now on the public record.</p>
+        <p>Anyone can check it, and nobody can change or delete it.</p>
+        {sender.hash && (
+          <a href={explorerTx(sender.hash)} target="_blank" rel="noopener noreferrer">
+            See the public receipt ↗
+          </a>
+        )}
+      </div>
+    );
+  }
+
+  const current = STEPS.findIndex((s) => s.id === sender.step);
   return (
-    <div className="progress" aria-live="polite">
-      {sender.step !== "error" && (
-        <ol className="steps">
-          {STEPS.map((s, i) => (
-            <li key={s.id} className={i < current || sender.step === "done" ? "done" : i === current ? "active" : ""}>
-              {s.label}
-            </li>
-          ))}
-        </ol>
-      )}
-      {sender.step === "error" && <p className="form-error">{sender.error}</p>}
-      {sender.hash && (
-        <a href={explorerTx(sender.hash)} target="_blank" rel="noopener noreferrer" className="tx-link">
-          View transaction on Etherscan ↗
-        </a>
-      )}
-    </div>
+    <ol className="progress" aria-live="polite">
+      {STEPS.map((s, i) => (
+        <li key={s.id} className={i < current ? "done" : i === current ? "active" : ""}>
+          <span className="progress-label">{s.label}</span>
+          {i === current && s.hint && <span className="progress-hint">{s.hint}</span>}
+        </li>
+      ))}
+    </ol>
   );
 }
 
-export default function SendForm({ wallet, sender, configured }) {
+export default function SendForm({ wallet, sender }) {
   const [form, setForm] = useState(EMPTY);
   const [touched, setTouched] = useState(false);
   const { errors, ok, wei } = validateTransfer(form, { from: wallet.account });
-  const ready = configured && wallet.account && wallet.onSepolia;
+  const ready = Boolean(wallet.account && wallet.onSepolia);
+  const tooLittle = ok && wallet.balance !== null && wei >= wallet.balance;
 
-  const update = (field) => (e) => {
-    setForm((f) => ({ ...f, [field]: e.target.value }));
+  const set = (field, value) => {
+    setForm((f) => ({ ...f, [field]: value }));
     if (sender.step === "done" || sender.step === "error") sender.reset();
   };
 
   async function onSubmit(e) {
     e.preventDefault();
     setTouched(true);
-    if (!ok || !ready) return;
-    const sent = await sender.send({ to: form.to.trim(), wei, message: form.message.trim(), keyword: form.keyword.trim() });
+    if (!ok || !ready || tooLittle) return;
+    const sent = await sender.send({ to: form.to.trim(), wei, message: form.message.trim(), keyword: form.keyword });
     if (sent) {
       setForm(EMPTY);
       setTouched(false);
+      wallet.refreshBalance();
     }
   }
 
   const show = (field) => touched && errors[field];
+  const buttonLabel = !wallet.hasWallet
+    ? "Get a wallet first (see step 1)"
+    : !wallet.account
+      ? "Connect your wallet first"
+      : !wallet.onSepolia
+        ? "Switch to the practice network first"
+        : sender.busy
+          ? "Sending…"
+          : `Send ${form.amount || "0"} test ETH`;
 
   return (
-    <form className="panel send" onSubmit={onSubmit} noValidate>
-      <h2>Send test ETH</h2>
-      <p className="muted">
-        One confirmation in your wallet sends the ETH and records it on-chain together. Uses {CHAIN.name} test ETH only.
-      </p>
+    <form id="send" className="card send" onSubmit={onSubmit} noValidate>
+      <h2>Send a note</h2>
+      <p className="muted">Practice money only. Nothing real is spent.</p>
 
-      <label>
-        Recipient address
+      <div className="field">
+        <label htmlFor="to">Who are you sending to?</label>
         <input
+          id="to"
           value={form.to}
-          onChange={update("to")}
-          placeholder="0x…"
+          onChange={(e) => set("to", e.target.value)}
+          placeholder="Paste their wallet address (starts with 0x)"
           spellCheck="false"
           autoComplete="off"
           aria-invalid={Boolean(show("to"))}
+          aria-describedby="to-help"
         />
-        {show("to") && <span className="field-error">{errors.to}</span>}
-      </label>
+        {show("to") ? (
+          <span className="field-error">{errors.to}</span>
+        ) : (
+          <span id="to-help" className="field-help">
+            No one to send to?{" "}
+            <button type="button" className="link-button" onClick={() => set("to", CREATOR_ADDRESS)}>
+              Send a note to the creator of EtherFlow
+            </button>
+          </span>
+        )}
+      </div>
 
-      <label>
-        Amount (ETH)
-        <input
-          value={form.amount}
-          onChange={update("amount")}
-          placeholder="0.001"
-          inputMode="decimal"
-          aria-invalid={Boolean(show("amount"))}
-        />
-        {show("amount") && <span className="field-error">{errors.amount}</span>}
-      </label>
+      <div className="field">
+        <span className="label" id="amount-label">
+          How much?
+        </span>
+        <div className="chips" role="group" aria-labelledby="amount-label">
+          {PRESETS.map((p) => (
+            <button
+              key={p}
+              type="button"
+              className={`chip ${form.amount === p ? "chip--on" : ""}`}
+              aria-pressed={form.amount === p}
+              onClick={() => set("amount", p)}
+            >
+              {p}
+            </button>
+          ))}
+          <input
+            className="chip-input"
+            value={PRESETS.includes(form.amount) ? "" : form.amount}
+            onChange={(e) => set("amount", e.target.value)}
+            placeholder="Other"
+            inputMode="decimal"
+            aria-label="Other amount in test ETH"
+          />
+        </div>
+        {show("amount") ? (
+          <span className="field-error">{errors.amount}</span>
+        ) : tooLittle ? (
+          <span className="field-error">
+            You only have {formatEth(wallet.balance)} test ETH, and a tiny bit is needed for the network fee. Try a smaller
+            amount.
+          </span>
+        ) : (
+          <span className="field-help">
+            In test ETH (free practice money).
+            {wallet.balance !== null && wallet.onSepolia && <> You have {formatEth(wallet.balance)}.</>}
+          </span>
+        )}
+      </div>
 
-      <label>
-        Message <span className="hint">optional</span>
+      <div className="field">
+        <label htmlFor="message">Your note</label>
         <textarea
+          id="message"
           value={form.message}
-          onChange={update("message")}
-          rows={2}
+          onChange={(e) => set("message", e.target.value)}
+          rows={3}
           maxLength={MAX_MESSAGE_LENGTH}
-          placeholder="Thanks for the chai ☕"
+          placeholder="Thanks for the chai yesterday!"
         />
-        {show("message") && <span className="field-error">{errors.message}</span>}
-      </label>
+        {show("message") ? (
+          <span className="field-error">{errors.message}</span>
+        ) : (
+          <span className="field-help">
+            Everyone can read it, so keep it friendly and don't share anything private. {form.message.length}/
+            {MAX_MESSAGE_LENGTH}
+          </span>
+        )}
+      </div>
 
-      <label>
-        Keyword <span className="hint">optional, styles the artwork</span>
-        <input value={form.keyword} onChange={update("keyword")} maxLength={MAX_KEYWORD_LENGTH} placeholder="chai" />
-        {show("keyword") && <span className="field-error">{errors.keyword}</span>}
-      </label>
+      <div className="field">
+        <span className="label" id="mood-label">
+          Pick a mood
+        </span>
+        <div className="moods" role="radiogroup" aria-labelledby="mood-label">
+          {MOODS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="radio"
+              aria-checked={form.keyword === m.id}
+              className={`mood ${form.keyword === m.id ? "mood--on" : ""}`}
+              onClick={() => set("keyword", m.id)}
+            >
+              <span aria-hidden="true">{m.emoji}</span>
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <button type="submit" className="btn btn--primary btn--block" disabled={!ready || sender.busy}>
-        {!configured
-          ? "Contract not connected yet"
-          : !wallet.hasWallet
-            ? "Install a wallet to send"
-            : !wallet.account
-              ? "Connect your wallet first"
-              : !wallet.onSepolia
-                ? `Switch to ${CHAIN.name} first`
-                : sender.busy
-                  ? "Sending…"
-                  : "Send"}
+      {ready && ok && form.to && (
+        <p className="summary">
+          You're sending <strong>{form.amount} test ETH</strong> to <strong>{shortAddress(form.to.trim())}</strong>. Your
+          wallet will ask you to approve it.
+        </p>
+      )}
+
+      <button type="submit" className="btn btn--primary btn--big" disabled={!ready || sender.busy}>
+        {buttonLabel}
       </button>
 
       <Progress sender={sender} />
