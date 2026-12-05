@@ -1,0 +1,13 @@
+{
+  "name": "etherflow-contracts",
+  "private": true,
+  "description": "EtherFlow smart contract and tests (Hardhat).",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.22.0"
+  }
+}

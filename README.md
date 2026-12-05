@@ -1,27 +1,99 @@
-## EtherFlow
+# EtherFlow 💸
 
-EtherFlow is a modern Web3.0 blockchain application developed to facilitate Ethereum transfers, enhancing efficiency, security, and user engagement.
+**Send test ETH to anyone with a short message. The payment and its on-chain record happen in one transaction, so the record can't be faked.**
+
+React + ethers v6 frontend on Netlify, a Solidity smart contract on the Sepolia test network, and **no API keys anywhere**.
+
+[![Tests](https://github.com/mynk4121/EtherFlow/actions/workflows/test.yml/badge.svg)](https://github.com/mynk4121/EtherFlow/actions/workflows/test.yml)
+
+🔗 **Live demo:** _add your Netlify URL here after deploying_
+
+---
 
 ## Features
 
-- **Reduced Transaction Time**: Implemented optimizations resulting in a 50% reduction in Ethereum transaction time.
-- **Decentralized Transaction System**: Established a decentralized, secure, and transparent transaction system using Ethereum blockchain and MetaMask, bolstering user trust by 25%.
-- **Robust Interface**: Designed a robust, scalable, and user-friendly interface using React, leading to a 30% increase in user engagement.
+- **One-click transfers:** a single MetaMask confirmation sends the ETH **and** records it with your message.
+- **Honest records:** the contract records the amount actually sent (`msg.value`), not a number typed by the user.
+- **Live public feed:** recent transfers load through free public RPC endpoints, so visitors without a wallet can still browse.
+- **Safe by default:** the app detects the wallet's network and only works on the Sepolia testnet, so real ETH can never be sent by mistake.
+- **Clear progress and errors:** *Confirm in wallet → Waiting for the network → Confirmed*, with an Etherscan link and plain-language error messages.
+- **Generated artwork:** every transfer gets unique art generated from its keyword, with no external image API.
+- **Responsive and accessible:** works on mobile, including opening the page in the MetaMask app.
 
-## Technologies Used
+## How it works
 
-- Solidity
-- Smart Contracts
-- React
-- Ethereum Blockchain
-- MetaMask
+```mermaid
+flowchart LR
+    V[Visitor's browser<br/>React + ethers v6] -->|read: getLatest, transferCount| R[Free public<br/>Sepolia RPC]
+    V -->|write: sendEth + ETH| W[MetaMask]
+    W --> C[EtherFlow contract<br/>Sepolia]
+    R --> C
+    C -->|forwards ETH| B[Recipient]
+    N[Netlify] -.serves static site.- V
+```
 
-## Usage
+There's no backend server: Netlify serves static files, reads go through public RPC endpoints, and every write is signed by the visitor's own wallet.
 
-To run the EtherFlow application locally, follow these steps:
+## Smart contract
 
-1. Clone the repository: `git clone https://github.com/your-username/etherflow.git`
-2. Navigate to the project directory: `cd etherflow`
-3. Install dependencies: `npm install`
-4. Start the development server: `npm start`
-5. Open [http://localhost:3000](http://localhost:3000) in your browser to access the application.
+[`contracts/contracts/EtherFlow.sol`](contracts/contracts/EtherFlow.sol)
+
+| Function | What it does |
+| --- | --- |
+| `sendEth(to, message, keyword)` *payable* | Forwards `msg.value` to `to` and records the transfer. Reverts the whole thing if the payment fails |
+| `getLatest(offset, limit)` | Recent transfers, newest first, paginated (max 50 per page) |
+| `transferCount()` | Total number of transfers |
+
+Design decisions:
+- **Atomic payment and record:** the old version sent ETH and recorded it in two separate transactions, so a cancelled second step left a payment with no record.
+- **Checks-effects-interactions:** state is updated before ETH is sent, and failures revert with custom errors (`ZeroAmount`, `InvalidRecipient`, `MessageTooLong`, `KeywordTooLong`, `PaymentFailed`).
+- **Bounded inputs and paginated reads**, so storage and response sizes stay predictable.
+
+## Testing
+
+| Suite | Runs with | Covers |
+| --- | --- | --- |
+| Contract | Hardhat (`contracts/test`) | Transfers, balances, events, every revert case, pagination, ABI kept in sync with the frontend |
+| Frontend | `node:test` (`tests/`) | Address and amount validation, ETH formatting, error messages, artwork generation |
+
+Both run in GitHub Actions on every push, together with a production build.
+
+```bash
+npm test                        # frontend unit tests
+cd contracts && npm install && npx hardhat test   # contract tests
+```
+
+## Run locally
+
+```bash
+git clone https://github.com/mynk4121/EtherFlow.git
+cd EtherFlow
+npm install
+npm run dev
+```
+
+## Deploy
+
+1. **Contract:** deploy once with Remix and MetaMask, following the step-by-step guide in [`docs/DEPLOY_CONTRACT.md`](docs/DEPLOY_CONTRACT.md). No private keys in files. Then paste the address into [`src/lib/config.js`](src/lib/config.js).
+2. **Website:** in Netlify, import this repository and click Deploy. `netlify.toml` sets everything, and there are no environment variables to add.
+
+## Project structure
+
+```
+├── contracts/              # Hardhat project: EtherFlow.sol + tests
+├── docs/DEPLOY_CONTRACT.md # Remix deployment guide
+├── src/
+│   ├── components/         # Header, Notices, SendForm, Feed, Art
+│   ├── hooks/              # useWallet, useTransfers, useSend
+│   └── lib/                # chain access, ABI, config, validation, artwork
+├── tests/                  # frontend unit tests
+└── netlify.toml
+```
+
+## Tech stack
+
+Solidity 0.8.24 · Hardhat · React 18 · Vite · ethers v6 · MetaMask (EIP-1193) · Netlify · GitHub Actions
+
+## License
+
+[MIT](LICENSE)
