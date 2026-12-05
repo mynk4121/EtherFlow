@@ -1,0 +1,25 @@
+{
+  "name": "etherflow",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Send test ETH with a message, paid and recorded on-chain in one transaction. React + ethers v6, hosted on Netlify, no API keys.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "ethers": "^6.13.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
