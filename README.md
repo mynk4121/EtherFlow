@@ -105,6 +105,15 @@ npm run dev
 
 Solidity 0.8.24 · Hardhat · React 18 · Vite · ethers v6 · MetaMask (EIP-1193) · Netlify · GitHub Actions
 
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, adding a mood in 1 line and how contract
+changes work, and the [good first issues](https://github.com/mynk4121/EtherFlow/labels/good%20first%20issue) to get started.
+
 ## License
 
 [MIT](LICENSE)
+
+---
+
+<p align="center"><strong>If EtherFlow helped you understand Ethereum, a ⭐ helps others find it.</strong></p>
