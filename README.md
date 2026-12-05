@@ -6,7 +6,16 @@ React + ethers v6 frontend on Netlify, a Solidity smart contract on the Sepolia 
 
 [![Tests](https://github.com/mynk4121/EtherFlow/actions/workflows/test.yml/badge.svg)](https://github.com/mynk4121/EtherFlow/actions/workflows/test.yml)
 
-🔗 **Live demo:** _add your Netlify URL here after deploying_
+[![Live demo](https://img.shields.io/badge/live%20demo-etherflow--mynk.netlify.app-00C7B7?logo=netlify&logoColor=white)](https://etherflow-mynk.netlify.app)
+
+### 🔗 Live demo: [etherflow-mynk.netlify.app](https://etherflow-mynk.netlify.app)
+
+<p align="center">
+  <a href="https://etherflow-mynk.netlify.app">
+    <img src="docs/demo.gif" alt="EtherFlow demo: writing a thank-you note, choosing an amount and a mood, approving it, and seeing it appear in the live feed" width="900" />
+  </a>
+</p>
+<p align="center"><sub>Demo animation with sample data. Open the live site and connect MetaMask to send a real note on the Sepolia test network.</sub></p>
 
 📜 **Contract on Sepolia:** [`0xe3B127F6126Dc30B9b0B3dCd440Cbec4aedbA271`](https://sepolia.etherscan.io/address/0xe3B127F6126Dc30B9b0B3dCd440Cbec4aedbA271)
 
